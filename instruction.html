@@ -1,19 +1,958 @@
-
 <!DOCTYPE html>
-<html lang="en">    
-    <head>
-        <meta charset="utf-8">
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0f172a">
     <meta
       name="description"
-      content="Deployment Instruction"
+      content="Step-by-step deployment of a DMI-HS vendo: from flashing a blank ESP32 to a fully configured vendo on a MikroTik HotSpot."
     >
-    <title>Deployment / Migration Instruction</title>
+    <title>Deployment Guide</title>
     <link rel="icon" href="assets/favicon.png">
     <link rel="stylesheet" href="styles.css?v=7">
-    </head>
-    <body>
-        
-    </body>
+    <style>
+      .guide-hero {
+        padding: clamp(44px, 7vw, 76px) 0 30px;
+      }
+
+      .guide-hero h1 {
+        font-size: clamp(2.6rem, 6vw, 4.6rem);
+      }
+
+      .guide-lede {
+        max-width: 700px;
+        margin: 0;
+        color: #b5c2d3;
+        font-size: clamp(1rem, 1.8vw, 1.12rem);
+        line-height: 1.6;
+      }
+
+      .needs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin: 26px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .needs li {
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+        color: #cbd5e1;
+        font-size: 0.92rem;
+        line-height: 1.5;
+      }
+
+      .needs strong {
+        display: block;
+        color: var(--text);
+      }
+
+      .toc {
+        margin: 34px 0 10px;
+        padding: 18px 20px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--surface);
+      }
+
+      .toc ol {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 6px 22px;
+        margin: 12px 0 0;
+        padding-left: 1.3rem;
+        color: var(--muted);
+      }
+
+      .toc a {
+        color: #cbd5e1;
+        text-decoration: none;
+      }
+
+      .toc a:hover,
+      .toc a:focus-visible {
+        color: var(--cyan-bright);
+        text-decoration: underline;
+      }
+
+      .phase {
+        padding: 46px 0 8px;
+        border-top: 1px solid var(--line);
+        margin-top: 40px;
+        scroll-margin-top: 16px;
+      }
+
+      .phase > .section-heading {
+        margin-bottom: 14px;
+      }
+
+      .phase-intro {
+        max-width: 760px;
+        margin: 0 0 24px;
+        color: #b5c2d3;
+        line-height: 1.6;
+      }
+
+      .steps {
+        display: grid;
+        gap: 26px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: none;
+      }
+
+      .step {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: 22px;
+        align-items: start;
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--surface);
+      }
+
+      .step.wide {
+        grid-template-columns: 1fr;
+      }
+
+      .step-text h3 {
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+        margin: 0 0 10px;
+      }
+
+      .step-no {
+        flex: none;
+        min-width: 2.2em;
+        padding: 2px 8px;
+        border: 1px solid rgba(34, 211, 238, 0.35);
+        border-radius: 999px;
+        color: var(--cyan-bright);
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 0.78rem;
+        text-align: center;
+      }
+
+      .step-text p,
+      .step-text li {
+        color: #cbd5e1;
+        line-height: 1.6;
+      }
+
+      .step-text ul,
+      .step-text ol {
+        margin: 0 0 12px;
+        padding-left: 1.2rem;
+      }
+
+      .step-text code {
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: rgba(148, 163, 184, 0.14);
+        color: #e2e8f0;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 0.86em;
+      }
+
+      .note,
+      .caution {
+        margin: 12px 0 0;
+        padding: 10px 14px;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        line-height: 1.55;
+      }
+
+      .note {
+        border: 1px solid rgba(34, 211, 238, 0.25);
+        background: var(--cyan-soft);
+        color: #a5f3fc;
+      }
+
+      .caution {
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        background: var(--amber-soft);
+        color: #fcd34d;
+      }
+
+      .shots {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin: 0;
+      }
+
+      .shots.desktop {
+        grid-template-columns: 1fr;
+      }
+
+      .shots figure {
+        margin: 0;
+      }
+
+      .shots a {
+        display: block;
+        border: 1px solid var(--line-strong);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--bg-deep);
+      }
+
+      .shots a:focus-visible {
+        outline: 2px solid var(--cyan-bright);
+        outline-offset: 2px;
+      }
+
+      .shots img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .shots.phone img {
+        max-height: 560px;
+        object-fit: contain;
+      }
+
+      .shots figcaption {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 0.8rem;
+        line-height: 1.4;
+      }
+
+      .todo-shot {
+        display: grid;
+        place-items: center;
+        min-height: 140px;
+        padding: 16px;
+        border: 1px dashed rgba(245, 158, 11, 0.55);
+        border-radius: 12px;
+        background: var(--amber-soft);
+        color: #fcd34d;
+        font-size: 0.86rem;
+        line-height: 1.5;
+        text-align: center;
+      }
+
+      .done {
+        margin-top: 40px;
+        padding: 22px;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        border-radius: 18px;
+        background: var(--emerald-soft);
+        color: #a7f3d0;
+        line-height: 1.6;
+      }
+
+      .path-title {
+        margin: 18px 0 6px;
+        color: var(--cyan-bright);
+        font-family: Bahnschrift, "Arial Narrow", sans-serif;
+        font-size: 1.02rem;
+        font-weight: 620;
+      }
+
+      .setup-pass {
+        color: #fcd34d;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        letter-spacing: 0.04em;
+      }
+
+      .no-restart {
+        color: var(--danger);
+        text-decoration: underline;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+
+      .back-link {
+        color: var(--cyan-bright);
+      }
+
+      @media (max-width: 860px) {
+        .step {
+          grid-template-columns: 1fr;
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+
+    <main class="shell">
+      <header class="brandbar">
+        <a class="brand" href="./" aria-label="DMI-HS installer home">
+          <img src="assets/logo.png" alt="">
+          <span>
+            <strong>DMI-HS</strong>
+            <small>Deployment guide</small>
+          </span>
+        </a>
+        <a class="back-link" href="./">Back to installer</a>
+      </header>
+
+      <section class="guide-hero" aria-labelledby="page-title">
+        <p class="eyebrow">DMI-HS &middot; Deployment</p>
+        <h1 id="page-title">From blank board to working vendo.</h1>
+        <p class="guide-lede">
+          Follow these steps in order. Each one shows the screen you should see.
+          Tap any screenshot to open it full size.
+        </p>
+        <ul class="needs">
+          <li><strong>Vendo board</strong>ESP32-S3 N16R8 (recommended) or classic ESP32, with coin slot wired.</li>
+          <li><strong>Computer</strong>Desktop Chrome or Edge and a USB data cable, for flashing.</li>
+          <li><strong>Phone</strong>The Dmi-HS Admin app installed.</li>
+          <li><strong>MikroTik router</strong>A working HotSpot, and Winbox or WebFig access as admin.</li>
+        </ul>
+      </section>
+
+      <nav class="toc" aria-label="Steps">
+        <p class="eyebrow">Steps</p>
+        <ol>
+          <li><a href="#hardware">Check the board pins</a></li>
+          <li><a href="#flash">Install the firmware</a></li>
+          <li><a href="#first-connection">Connect the app to the vendo</a></li>
+          <li><a href="#network">Put the vendo on your network</a></li>
+          <li><a href="#router-prep">Finish the router setup</a></li>
+          <li><a href="#vendo-config">Configure the vendo</a></li>
+          <li><a href="#access">Open vendo access on the router</a></li>
+          <li><a href="#portal">Set up the HotSpot portal</a></li>
+          <li><a href="#secure">Secure it and turn on alerts</a></li>
+        </ol>
+      </nav>
+
+      <!-- 1 -->
+      <section class="phase" id="hardware" aria-labelledby="hardware-title">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Step 1</p>
+            <h2 id="hardware-title">Check the board pins.</h2>
+          </div>
+        </div>
+        <p class="phase-intro">
+          Before wiring, pick pins the board leaves free. On the ESP32-S3 N16R8, the
+          8 MB PSRAM and native USB reserve several pins.
+        </p>
+        <ol class="steps">
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">1.1</span>Use the free pins</h3>
+              <ul>
+                <li>Good choices: GPIO 1, 2, 4&ndash;18, 21 and 38.</li>
+                <li>Avoid 19&ndash;20 (USB), 26&ndash;37 (flash and PSRAM) and 43&ndash;44 (UART0, used for logs).</li>
+                <li>0, 3, 45 and 46 are boot pins: use them only with care.</li>
+              </ul>
+            </div>
+            <div class="shots desktop">
+              <figure>
+                <a href="assets/install/01-esp32-s3-n16r8-pin-choices.jpg"><img src="assets/install/01-esp32-s3-n16r8-pin-choices.jpg" width="678" height="442" loading="lazy" alt="Table of ESP32-S3 N16R8 GPIO pins: available, conditional, strapping, UART0, USB and memory-reserved."></a>
+                <figcaption>ESP32-S3 N16R8 pin choices.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/02-esp32-s3-gpio-notes.jpg"><img src="assets/install/02-esp32-s3-gpio-notes.jpg" width="787" height="481" loading="lazy" alt="Table confirming reserved ESP32-S3 GPIO pins against Espressif documentation."></a>
+                <figcaption>Why those pins are reserved.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">1.2</span>Wired Ethernet (W5500) only</h3>
+              <p>
+                If the vendo uses a W5500 Ethernet module, note which pins it is wired to.
+                You'll enter them in step 4.2. The table shows the 4D Systems Gen4 board defaults.
+              </p>
+            </div>
+            <div class="shots desktop">
+              <figure>
+                <a href="assets/install/03-default-spi-pins-for-w5500.jpg"><img src="assets/install/03-default-spi-pins-for-w5500.jpg" width="751" height="345" loading="lazy" alt="Default SPI pinout: CS GPIO38, MOSI GPIO11, SCLK GPIO12, MISO GPIO13."></a>
+                <figcaption>Default SPI pins.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step wide">
+            <div class="todo-shot">Screenshot to add: photo of the coin slot, LEDs, button and (if used) W5500 wired to the board.</div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 2 -->
+      <section class="phase" id="flash" aria-labelledby="flash-title">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Step 2</p>
+            <h2 id="flash-title">Install the firmware.</h2>
+          </div>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">2.1</span>Flash from the installer</h3>
+              <ol>
+                <li>Open the <a class="back-link" href="./">installer</a> in desktop Chrome or Edge and sign in with an approved Google account.</li>
+                <li>Plug in the board by USB. On boards with two USB ports, use the USB-to-UART port.</li>
+                <li>Choose <strong>Connect and install</strong>, pick the board's port, then <strong>Install</strong>.</li>
+                <li>When &ldquo;Preparing installation&rdquo; appears: hold <strong>BOOT</strong>, tap <strong>RESET/EN</strong>, and release BOOT when &ldquo;Erasing&rdquo; begins.</li>
+                <li>Keep the cable connected until the install finishes.</li>
+                <li>When it's done, open <strong>Logs &amp; Console</strong> from the same menu and leave it open. It shows what the vendo prints, including its MAC and IP address in step 4.7.</li>
+              </ol>
+              <p class="caution">A full install erases the board. Back up an existing vendo's settings and data first.</p>
+            </div>
+            <div class="shots desktop">
+              <figure>
+                <a href="assets/install/04-flash-firmware-with-the-installer.jpg"><img src="assets/install/04-flash-firmware-with-the-installer.jpg" width="1600" height="900" loading="lazy" alt="DMI Hotspot installer with the install menu open: Install DMI-HS ESP32-S3 N16R8, and Logs and Console."></a>
+                <figcaption>The install menu: <strong>Install</strong> first, then <strong>Logs &amp; Console</strong>.</figcaption>
+              </figure>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 3 -->
+      <section class="phase" id="first-connection" aria-labelledby="first-title">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Step 3</p>
+            <h2 id="first-title">Connect the app to the vendo.</h2>
+          </div>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">3.1</span>Join the setup Wi-Fi</h3>
+              <p>
+                A newly installed vendo starts its own Wi-Fi called <code>Dmi-HS-Setup</code>.
+                Connect your phone to it with the password <strong class="setup-pass">00000000</strong>.
+                Your phone may say there's no internet: that's expected, stay connected.
+              </p>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/05-join-the-dmi-hs-setup-wi-fi.jpg"><img src="assets/install/05-join-the-dmi-hs-setup-wi-fi.jpg" width="591" height="1280" loading="lazy" alt="Phone Wi-Fi list showing Dmi-HS-Setup, no Internet access."></a>
+                <figcaption>Dmi-HS-Setup in the phone's Wi-Fi list.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">3.2</span>Open the app and select the vendo</h3>
+              <p>
+                Open Dmi-HS Admin. The vendo appears under <strong>Your vendos</strong> at
+                <code>192.168.4.1</code> and shows <strong>Online</strong>. Tap it to select it,
+                then go to <strong>Settings</strong>.
+              </p>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/06-open-the-app-and-select-the-vendo.jpg"><img src="assets/install/06-open-the-app-and-select-the-vendo.jpg" width="591" height="1280" loading="lazy" alt="Your vendos: Dmi-HS Vendo at 192.168.4.1, selected and online."></a>
+                <figcaption>The new vendo, online at 192.168.4.1.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/07-settings-at-first-connection.jpg"><img src="assets/install/07-settings-at-first-connection.jpg" width="591" height="1280" loading="lazy" alt="Settings page with Controller Connectivity, MikroTik, Scripts and Pins / API."></a>
+                <figcaption>Settings at first connection.</figcaption>
+              </figure>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 4 -->
+      <section class="phase" id="network" aria-labelledby="network-title">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Step 4</p>
+            <h2 id="network-title">Put the vendo on your network.</h2>
+          </div>
+        </div>
+        <p class="phase-intro">
+          Open <strong>Settings &rsaquo; Controller Connectivity</strong> and choose Wi-Fi or wired
+          Ethernet: use only the connection your board is built for. Save the settings, but give the
+          vendo its router login before restarting, so it logs in to the router as soon as it's online.
+        </p>
+        <ol class="steps">
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">4.1</span>Wi-Fi</h3>
+              <ol>
+                <li>Set <strong>Connection type</strong> to Wi-Fi.</li>
+                <li>Enter the HotSpot's Wi-Fi name in <strong>WiFi SSID</strong>. Tick <strong>Open WiFi network</strong> if it has no password.</li>
+                <li>Tap <strong>Save connectivity</strong>. <strong class="no-restart">Don't restart yet</strong>: that's step 4.6.</li>
+              </ol>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/08-connectivity-wi-fi.jpg"><img src="assets/install/08-connectivity-wi-fi.jpg" width="591" height="1280" loading="lazy" alt="Controller Connectivity set to Wi-Fi with SSID Prepaid Wifi and Open WiFi network ticked."></a>
+                <figcaption>Wi-Fi connection.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">4.2</span>Wired Ethernet (W5500)</h3>
+              <ol>
+                <li>Set <strong>Connection type</strong> to Ethernet (W5500).</li>
+                <li>Set <strong>SCK, MISO, MOSI, CS</strong> and <strong>INT</strong> to the pins the module is wired to (step 1.2).</li>
+                <li>Turn on <strong>VLAN tagging</strong> only for a tagged router port, and enter the same VLAN ID as the router.</li>
+                <li>Keep <strong>Automatic address (DHCP)</strong> on. <strong class="no-restart">Don't restart yet</strong>: that's step 4.6.</li>
+              </ol>
+              <p class="note">Test your setup/recovery button before switching, so you can get back into setup if the cable settings are wrong.</p>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/09-connectivity-ethernet-w5500-pins.jpg"><img src="assets/install/09-connectivity-ethernet-w5500-pins.jpg" width="591" height="1280" loading="lazy" alt="Ethernet W5500 with SCK pin 12, MISO 13, MOSI 11, CS 10, INT 9."></a>
+                <figcaption>W5500 pins.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/10-connectivity-ethernet-vlan-and-dhcp.jpg"><img src="assets/install/10-connectivity-ethernet-vlan-and-dhcp.jpg" width="387" height="1280" loading="lazy" alt="VLAN tagging on with VLAN ID 20, and Automatic address (DHCP) on."></a>
+                <figcaption>VLAN and DHCP.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step wide">
+            <div class="step-text">
+              <h3><span class="step-no">4.3</span>Turn on the router API</h3>
+              <p>
+                On the router (Winbox or WebFig, as admin), open <strong>IP &rsaquo; Services</strong>, open <strong>api</strong>, tick <strong>Enabled</strong>
+                and keep port <code>8728</code>. The vendo access step (step 7) limits who can reach it.
+              </p>
+            </div>
+            <div class="shots desktop">
+              <figure>
+                <a href="assets/install/14-mikrotik-enable-api-service.jpg"><img src="assets/install/14-mikrotik-enable-api-service.jpg" width="1600" height="857" loading="lazy" alt="IP Services with the api service enabled on port 8728."></a>
+                <figcaption>IP Services &rsaquo; api, enabled on port 8728.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step wide">
+            <div class="step-text">
+              <h3><span class="step-no">4.4</span>Create a router user for the vendo</h3>
+              <p>On the router, create the user the vendo will log in with.</p>
+              <div class="todo-shot">Screenshot to add: <strong>System &rsaquo; Users</strong> creating the vendo's API user and its group, with the permissions it needs.</div>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">4.5</span>Link the app to the router</h3>
+              <ol>
+                <li>In the app, open <strong>Settings &rsaquo; MikroTik</strong>.</li>
+                <li>Enter the <strong>Router address</strong>, <strong>API port</strong> <code>8728</code>, and the user from step 4.4.</li>
+                <li>Tap <strong>Log in Router</strong>, then <strong>Save Router</strong> to store the same login on the vendo.</li>
+              </ol>
+              <p class="caution">Plain API isn't encrypted. Use it only on a trusted LAN or VPN, never over the public internet.</p>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/16-app-mikrotik-login.jpg"><img src="assets/install/16-app-mikrotik-login.jpg" width="591" height="1280" loading="lazy" alt="MikroTik settings with router address, API port 8728, username (blurred) and password."></a>
+                <figcaption>Settings &rsaquo; MikroTik.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step wide">
+            <div class="step-text">
+              <h3><span class="step-no">4.6</span>Restart the vendo</h3>
+              <p>
+                Tap <strong>Restart vendo</strong> at the bottom of the MikroTik page. The vendo
+                joins your network and, because it already has the router login from step 4.5,
+                logs in to the router by itself.
+              </p>
+              <p class="note">
+                Restarting before the router login is saved leaves the vendo on the network
+                but not signed in to the router.
+              </p>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">4.7</span>Note the vendo's MAC and IP address</h3>
+              <p>
+                In the installer's <strong>Logs &amp; Console</strong> (opened in step 2.1, USB cable still connected),
+                the vendo prints its MAC (<code>wifi:mode : sta (&hellip;)</code>) and, once connected,
+                the address the router gave it (<code>sta ip: &hellip;</code>). Write both down for step 5.
+              </p>
+            </div>
+            <div class="shots desktop">
+              <figure>
+                <a href="assets/install/11-installer-logs-show-vendo-mac-and-ip.jpg"><img src="assets/install/11-installer-logs-show-vendo-mac-and-ip.jpg" width="1548" height="698" loading="lazy" alt="Installer logs showing the vendo's station MAC and its address 192.168.20.32."></a>
+                <figcaption>The MAC and the IP address in the logs.</figcaption>
+              </figure>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 5 -->
+      <section class="phase" id="router-prep" aria-labelledby="router-prep-title">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Step 5</p>
+            <h2 id="router-prep-title">Finish the router setup.</h2>
+          </div>
+        </div>
+        <p class="phase-intro">Do these in Winbox or WebFig, logged in as admin.</p>
+        <ol class="steps">
+          <li class="step wide">
+            <div class="step-text">
+              <h3><span class="step-no">5.1</span>Let the vendo bypass the HotSpot login</h3>
+              <ol>
+                <li>Open <strong>IP &rsaquo; Hotspot &rsaquo; Hosts</strong> and find the vendo by its MAC.</li>
+                <li>Open it and choose <strong>Make Binding</strong>.</li>
+                <li>In the binding, set <strong>Type</strong> to <strong>bypassed</strong> and tap <strong>OK</strong>. The host then shows <em>BYPASSED</em>.</li>
+              </ol>
+            </div>
+            <div class="shots desktop">
+              <figure>
+                <a href="assets/install/12-mikrotik-hosts-make-binding.jpg"><img src="assets/install/12-mikrotik-hosts-make-binding.jpg" width="1419" height="562" loading="lazy" alt="Hotspot Hosts with the ESP32 vendo opened and the Make Binding action."></a>
+                <figcaption>Hosts &rsaquo; the vendo &rsaquo; Make Binding. Other customers' details are blurred.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/13-mikrotik-ip-binding-bypassed.jpg"><img src="assets/install/13-mikrotik-ip-binding-bypassed.jpg" width="1437" height="558" loading="lazy" alt="Hotspot IP Binding for the vendo, with the Type list being changed."></a>
+                <figcaption>IP Bindings: change Type from regular to bypassed.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step wide">
+            <div class="step-text">
+              <h3><span class="step-no">5.2</span>Reserve the vendo's address</h3>
+              <ol>
+                <li>Open <strong>IP &rsaquo; DHCP Server &rsaquo; Leases</strong> and find the vendo by its MAC from step 4.7.</li>
+                <li>Open the lease and choose <strong>Make Static</strong>.</li>
+              </ol>
+              <p>The vendo then always gets the same address, which the portal (step 8) and the router rules (step 7) rely on.</p>
+              <div class="todo-shot">Screenshot to add: <strong>IP &rsaquo; DHCP Server &rsaquo; Leases</strong> with the vendo's lease made static.</div>
+            </div>
+          </li>
+          <li class="step wide">
+            <div class="step-text">
+              <h3><span class="step-no">5.3</span>Check the vendo signed in</h3>
+              <p>
+                On the router, <strong>System &rsaquo; Users &rsaquo; Active Users</strong> lists the vendo's user,
+                connected <em>via api</em> from the vendo's address.
+              </p>
+            </div>
+            <div class="shots desktop">
+              <figure>
+                <a href="assets/install/17-mikrotik-active-api-users.jpg"><img src="assets/install/17-mikrotik-active-api-users.jpg" width="1460" height="919" loading="lazy" alt="Active Users listing vendo users logged in via api from the vendos' addresses."></a>
+                <figcaption>Vendo API sessions in Active Users.</figcaption>
+              </figure>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 6 -->
+      <section class="phase" id="vendo-config" aria-labelledby="vendo-config-title">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Step 6</p>
+            <h2 id="vendo-config-title">Configure the vendo.</h2>
+          </div>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">6.1</span>Hardware pins and API key</h3>
+              <p>
+                With the router linked, Settings shows every section. Open <strong>Pins / API</strong>:
+              </p>
+              <ol>
+                <li>Pick the pin for each part you wired: coin slot signal and control, ready and insert-coin lights, insert-coin button, display, buzzer, setup button.</li>
+                <li>Tap <strong>Generate Key</strong> for the API key.</li>
+                <li>Tap <strong>Save Pins / API</strong>, then <strong>Restart vendo</strong>.</li>
+              </ol>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/18-full-settings-menu.jpg"><img src="assets/install/18-full-settings-menu.jpg" width="304" height="1280" loading="lazy" alt="The full Settings menu: app, controller and network, vending, notifications and security, data and backups."></a>
+                <figcaption>The full Settings menu.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/19-pins-and-api.jpg"><img src="assets/install/19-pins-and-api.jpg" width="314" height="1280" loading="lazy" alt="Pins / API with hardware pin choices, API key, baud rate and restart schedule."></a>
+                <figcaption>Pins / API.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">6.2</span>Voucher settings and HotSpot profile</h3>
+              <ol>
+                <li>Open <strong>Voucher</strong>. Set the vendo name, voucher prefix and length.</li>
+                <li>Tap <strong>Create user profile</strong>. Give it a name, choose the HotSpot's <strong>Address pool</strong>, set the <strong>MAC cookie timeout</strong> (for example <code>3d</code>) and the <strong>HotSpot folder</strong> (where data, rewards and backups are kept).</li>
+                <li>Leave <strong>Use for new vouchers</strong> on and tap <strong>Create profile</strong>.</li>
+                <li>Choose the <strong>Voucher validity</strong> and tap <strong>Save Vendo</strong>.</li>
+              </ol>
+              <p class="note">The new profile is separate: existing profiles and their users are left unchanged.</p>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/20-voucher-settings.jpg"><img src="assets/install/20-voucher-settings.jpg" width="591" height="1280" loading="lazy" alt="Voucher settings: vendor name, prefix, length, HotSpot user profile, validity."></a>
+                <figcaption>Voucher settings.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/21-create-hotspot-profile.jpg"><img src="assets/install/21-create-hotspot-profile.jpg" width="587" height="1280" loading="lazy" alt="Create HotSpot profile: profile name, address pool, MAC cookie timeout, HotSpot folder."></a>
+                <figcaption>Create HotSpot profile.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/22-create-hotspot-profile-options.jpg"><img src="assets/install/22-create-hotspot-profile-options.jpg" width="587" height="1280" loading="lazy" alt="Profile options: MAC cookie on, shared users 1, lifecycle scripts, use for new vouchers."></a>
+                <figcaption>Profile options.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/23-voucher-using-the-new-profile.jpg"><img src="assets/install/23-voucher-using-the-new-profile.jpg" width="587" height="1280" loading="lazy" alt="Voucher settings now using the new HotSpot user profile."></a>
+                <figcaption>Voucher uses the new profile.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step wide">
+            <div class="step-text">
+              <h3><span class="step-no">6.3</span>Check the profile on the router</h3>
+              <p>On the router, <strong>IP &rsaquo; Hotspot &rsaquo; User Profiles</strong> now lists the new profile.</p>
+            </div>
+            <div class="shots desktop">
+              <figure>
+                <a href="assets/install/24-mikrotik-user-profile-created.jpg"><img src="assets/install/24-mikrotik-user-profile-created.jpg" width="1285" height="494" loading="lazy" alt="Hotspot User Profiles including the new profile with shared users 1."></a>
+                <figcaption>The new profile on the router.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step wide">
+            <div class="step-text">
+              <h3><span class="step-no">6.4</span>Rates</h3>
+              <div class="todo-shot">Screenshot to add: <strong>Settings &rsaquo; Rates</strong> with the price and time for each coin amount.</div>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">6.5</span>Coin slot</h3>
+              <ul>
+                <li><strong>Coin Wait Time</strong>: how long a customer has to insert coins, in milliseconds.</li>
+                <li><strong>Peso Per Pulse</strong>: the value of one pulse from the coin slot.</li>
+                <li>Optional: check internet when a coin is inserted, and limit repeated Insert Coin attempts.</li>
+              </ul>
+              <p>Tap <strong>Save coinslot settings</strong>.</p>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/34-coinslot.jpg"><img src="assets/install/34-coinslot.jpg" width="591" height="1280" loading="lazy" alt="Coinslot settings: coin wait time 30000 ms, peso per pulse 1."></a>
+                <figcaption>Coinslot.</figcaption>
+              </figure>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 7 -->
+      <section class="phase" id="access" aria-labelledby="access-title">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Step 7</p>
+            <h2 id="access-title">Open vendo access on the router.</h2>
+          </div>
+        </div>
+        <p class="phase-intro">
+          The app adds the router rules customers need to reach the vendo before they log in,
+          and limits API access. It shows a read-only preview first.
+        </p>
+        <ol class="steps">
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">7.1</span>Review, then deploy</h3>
+              <ol>
+                <li>Open the vendo access review in the app. Check the router and RouterOS version, and the list of changes: the vendo address, portal access (TCP 80) and restricted API access.</li>
+                <li>Tap <strong>Review &amp; apply</strong>.</li>
+                <li>Read the confirmation, then tap <strong>Writers stopped &mdash; deploy</strong>.</li>
+                <li>Wait for <strong>Deployment complete</strong> with every item verified.</li>
+              </ol>
+              <p class="caution">
+                Make a manual router backup first, and stop router edits while this runs. In a multi vendo setup, stop the other vendos too.
+                There's no automatic backup or rollback, and an interrupted deployment can leave partial changes.
+              </p>
+              <div class="todo-shot">Screenshot to add: where to open the vendo access review in the app.</div>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/25-vendo-access-review.jpg"><img src="assets/install/25-vendo-access-review.jpg" width="587" height="1280" loading="lazy" alt="Vendo access review preview: 1 add, 2 update, 0 blocked."></a>
+                <figcaption>Preview.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/26-confirm-vendo-access.jpg"><img src="assets/install/26-confirm-vendo-access.jpg" width="587" height="1280" loading="lazy" alt="Configure vendo access confirmation with the Writers stopped, deploy button."></a>
+                <figcaption>Confirm.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/27-vendo-access-deployed.jpg"><img src="assets/install/27-vendo-access-deployed.jpg" width="587" height="1280" loading="lazy" alt="Deployment complete, three items verified."></a>
+                <figcaption>Deployment complete.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step wide">
+            <div class="step-text">
+              <h3><span class="step-no">7.2</span>Check the rules on the router</h3>
+              <ul>
+                <li><strong>IP &rsaquo; Firewall &rsaquo; Address Lists</strong>: the vendo's address is in <code>DmiHsVendo</code>.</li>
+                <li><strong>IP &rsaquo; Hotspot &rsaquo; Walled Garden IP List</strong>: an <em>accept</em> rule for TCP port 80 to <code>DmiHsVendo</code>, so the portal can reach the vendo before the customer logs in.</li>
+              </ul>
+            </div>
+            <div class="shots desktop">
+              <figure>
+                <a href="assets/install/28-mikrotik-address-list.jpg"><img src="assets/install/28-mikrotik-address-list.jpg" width="1600" height="882" loading="lazy" alt="Firewall Address Lists with DmiHsVendo entries for the vendos."></a>
+                <figcaption>Address list DmiHsVendo.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/29-mikrotik-walled-garden-entry.jpg"><img src="assets/install/29-mikrotik-walled-garden-entry.jpg" width="1600" height="824" loading="lazy" alt="Walled Garden IP entry: accept, destination address list DmiHsVendo, TCP port 80."></a>
+                <figcaption>Walled garden entry for the portal.</figcaption>
+              </figure>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 8 -->
+      <section class="phase" id="portal" aria-labelledby="portal-title">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Step 8</p>
+            <h2 id="portal-title">Set up the HotSpot portal.</h2>
+          </div>
+        </div>
+        <ol class="steps">
+          <li class="step wide">
+            <div class="step-text">
+              <h3><span class="step-no">8.1</span>Point the portal at the vendo</h3>
+              <p>Use either way. Both set the same portal settings.</p>
+              <h4 class="path-title">On a PC, before uploading</h4>
+              <p>
+                In the portal files, open <code>HS/assets/js/config.js</code> in a text editor such as
+                Notepad or VS Code, and set:
+              </p>
+              <ul>
+                <li><code>vendorIpAddress</code>: the vendo's fixed address from step 4.7.</li>
+                <li>For a multi vendo setup, each entry in <code>multiVendoAddresses</code>: <code>vendoName</code>, <code>vendoIp</code>, <code>hotspotAddress</code> and <code>interfaceName</code>. These must match <code>/ip hotspot print</code> exactly.</li>
+              </ul>
+              <h4 class="path-title">In the app, after step 8.2 (no PC needed)</h4>
+              <ol>
+                <li>Open <strong>Settings &rsaquo; Portal config</strong>. It uses the router login from step 4.5.</li>
+                <li>Enter the <strong>Main vendo IP</strong>: the vendo's fixed address from step 4.7.</li>
+                <li>For a multi vendo setup, turn on <strong>Multi-vendo</strong>, choose <strong>How customers get a vendo</strong>, and tap <strong>Add vendo</strong> for each vendo.</li>
+                <li>Tap <strong>Save to router</strong>. The app updates <code>config.js</code> on the router and keeps the previous file as <code>config.js.bak</code>.</li>
+              </ol>
+              <p class="note">
+                Customers get the new settings the next time their portal page loads. If the settings
+                grow larger than RouterOS can read back (about 4 KB), the app says so: edit the file on a PC instead.
+              </p>
+              <div class="todo-shot">Screenshot to add: <strong>Settings &rsaquo; Portal config</strong> in the app.</div>
+            </div>
+            <div class="shots desktop">
+              <figure>
+                <a href="assets/install/30-edit-portal-config-js.jpg"><img src="assets/install/30-edit-portal-config-js.jpg" width="1387" height="789" loading="lazy" alt="File Explorer at HS-Release, HS, assets, js with config.js being opened with a text editor."></a>
+                <figcaption>On a PC: open config.js with a text editor.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step wide">
+            <div class="step-text">
+              <h3><span class="step-no">8.2</span>Upload the portal to the router</h3>
+              <div class="todo-shot">Screenshot to add: uploading the <code>HS</code> folder to the router's <strong>Files</strong>, and the HotSpot server profile's HTML directory set to it.</div>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 9 -->
+      <section class="phase" id="secure" aria-labelledby="secure-title">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Step 9</p>
+            <h2 id="secure-title">Secure it and turn on alerts.</h2>
+          </div>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">9.1</span>Set the controller web PIN</h3>
+              <p>
+                Open <strong>Settings &rsaquo; App preference</strong> and tap <strong>Set PIN</strong>.
+                Use 6&ndash;10 digits.
+              </p>
+              <p class="note">
+                Some features need the web PIN once the vendo is on your network. The app asks for it,
+                or offers to set one up, before you can:
+              </p>
+              <ul>
+                <li>save settings or restart the vendo;</li>
+                <li>see sales logs and live sales;</li>
+                <li>see active HotSpot and PPPoE users and rewards members;</li>
+                <li>check or act on pending jobs;</li>
+                <li>use PPPoE billing.</li>
+              </ul>
+              <p>On the <code>Dmi-HS-Setup</code> Wi-Fi, no PIN is needed.</p>
+              <p class="caution">Keep the PIN somewhere safe: the app never shows it again.</p>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/31-app-preference-web-pin.jpg"><img src="assets/install/31-app-preference-web-pin.jpg" width="587" height="1280" loading="lazy" alt="App preference with Controller web PIN not configured and a Set PIN button."></a>
+                <figcaption>App preference.</figcaption>
+              </figure>
+              <figure>
+                <a href="assets/install/32-set-controller-web-pin.jpg"><img src="assets/install/32-set-controller-web-pin.jpg" width="587" height="1280" loading="lazy" alt="Set controller web PIN dialog with new and confirm PIN fields."></a>
+                <figcaption>Set the PIN.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">9.2</span>Telegram notifications (optional)</h3>
+              <ol>
+                <li>Open <strong>Settings &rsaquo; Telegram</strong> and turn on <strong>Enable Telegram</strong>.</li>
+                <li>Choose which HotSpot notices to receive.</li>
+                <li>Enter the bot token and your Telegram user ID, then tap <strong>Save Telegram</strong>.</li>
+              </ol>
+              <p class="note">In a multi vendo setup, the vendos can share one bot: turn on <strong>Disable command polling</strong> on each vendo, and use the same filters on vendos that share a router.</p>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/33-telegram.jpg"><img src="assets/install/33-telegram.jpg" width="587" height="1280" loading="lazy" alt="Telegram settings: enable, command polling, notice filters, bot token and user ID."></a>
+                <figcaption>Telegram.</figcaption>
+              </figure>
+            </div>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <h3><span class="step-no">9.3</span>Final check</h3>
+              <p>
+                Reconnect your phone to the normal network. <strong>Your vendos</strong> shows the vendo
+                at its new address, <strong>Online</strong>.
+              </p>
+              <div class="todo-shot">Screenshot to add: a test purchase, with a coin inserted and the customer logged in through the portal.</div>
+            </div>
+            <div class="shots phone">
+              <figure>
+                <a href="assets/install/35-your-vendos-fully-configured.jpg"><img src="assets/install/35-your-vendos-fully-configured.jpg" width="587" height="1280" loading="lazy" alt="Your vendos: two vendos online at their network addresses."></a>
+                <figcaption>Vendos online on the network.</figcaption>
+              </figure>
+            </div>
+          </li>
+        </ol>
+
+        <p class="done">
+          The vendo is deployed. Keep the router backup from step 7 and the web PIN somewhere safe.
+        </p>
+      </section>
+
+      <footer class="site-footer">
+        <div>
+          <p class="footer-label">DMI-HS</p>
+          <p>ESP32-S3 N16R8 + classic ESP32 &middot; deployment guide.</p>
+          <p class="footer-copyright">&copy; 2026 DMI-HS</p>
+        </div>
+      </footer>
+    </main>
+  </body>
 </html>
