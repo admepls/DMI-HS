@@ -83,7 +83,9 @@ installation metrics. Requests reaching the handler consume this allowance
 even if account approval or validation subsequently rejects them. Firebase's
 protocol/token validation, preflights, and platform errors can happen before
 the handler; those requests are not counted by this application limiter.
-Account approval remains mandatory; a free installer does not mean open access.
+Google sign-in is always required. With `OPEN_INSTALLER_ACCESS=true` any account with a
+Google-verified email may install (all rate limits still apply); with `false`, only
+`INSTALLER_EMAILS` and the `firmwareInstaller` claim are accepted.
 
 Counters use an atomic Realtime Database transaction at
 `firmwareInstallerIpRequestLimits/<UTC-day>`. All instances/functions share it.

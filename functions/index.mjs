@@ -14,6 +14,7 @@ import {
   applySuccessfulInstall
 } from "./install-metrics.mjs";
 import { createIpRequestGuard, withIpRequestLimit } from "./ip-rate-limit.mjs";
+import { installerAccessAllowed } from "./installer-access.mjs";
 import {
   requireFirmwareTarget,
   readTargetRelease,
@@ -100,11 +101,7 @@ function requireApprovedInstaller(request) {
 
   const token = request.auth.token || {};
   const email = typeof token.email === "string" ? token.email.toLowerCase() : "";
-  const claimApproved = token.firmwareInstaller === true;
-  const emailApproved =
-    token.email_verified === true && email !== "" && approvedEmails().has(email);
-
-  if (!claimApproved && !emailApproved) {
+  if (!installerAccessAllowed(token, approvedEmails(), booleanSetting("OPEN_INSTALLER_ACCESS"))) {
     logger.warn("Firmware access rejected", {
       uid: request.auth.uid,
       email,

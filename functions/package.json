@@ -7,7 +7,7 @@
   },
   "main": "index.mjs",
   "scripts": {
-    "check": "node --check index.mjs && node --check firmware-targets.mjs && node --check firmware-release.mjs && node --check rate-limit.mjs && node --check ip-rate-limit.mjs && node --check install-metrics.mjs && node --check ../app.js",
+    "check": "node --check index.mjs && node --check firmware-targets.mjs && node --check firmware-release.mjs && node --check rate-limit.mjs && node --check ip-rate-limit.mjs && node --check install-metrics.mjs && node --check installer-access.mjs && node --check ../app.js",
     "test": "node --test"
   },
   "dependencies": {
