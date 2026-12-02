@@ -15,8 +15,11 @@ test("N16R8 is recommended and keeps S3-specific offsets separate from classic E
   assert.equal(s3.recommended, true);
   assert.equal(s3.chipFamily, "ESP32-S3");
   assert.equal(s3.memory, "16 MB flash / 8 MB PSRAM");
-  assert.deepEqual(s3.offsets, { bootloader: 0, partitions: 0x8000, firmware: 0x20000 });
+  assert.deepEqual(s3.offsets, { bootloader: 0, partitions: 0x8000, firmware: 0x10000, spiffs: 0x861000 });
   assert.equal(getFirmwareTarget("esp32").offsets.bootloader, 0x1000);
+  assert.equal(getFirmwareTarget("esp32").offsets.spiffs, 0x35D000);
+  assert.equal(getFirmwareTarget("esp32").files.spiffs, "spiffs.bin");
+  assert.equal(s3.files.spiffs, "n16r8/spiffs.bin");
   assert.equal(getFirmwareTarget("esp32").recommended, false);
   assert.ok(Object.isFrozen(s3.offsets));
 });
@@ -176,7 +179,7 @@ function releaseResponse(target = "n16r8") {
     version: "1.2.3",
     expiresAt: new Date(Date.now() + 180000).toISOString(),
     grantId: "20261020-12345678-1234-4123-8123-123456789abc",
-    files: Object.fromEntries(["bootloader", "partitions", "firmware"].map(
+    files: Object.fromEntries(Object.keys(getFirmwareTarget(target).files).map(
       (name) => [name, `https://storage.googleapis.com/test/${target}/${name}.bin?signature=test`]
     ))
   };
@@ -208,6 +211,13 @@ for (const target of Object.values(FIRMWARE_TARGETS)) {
     assert.match(h.element("release-target").textContent, new RegExp(target.label));
   });
 }
+
+test("browser refuses a classic release that is missing the signed SPIFFS image", () => {
+  const h = browserHarness();
+  const response = releaseResponse("esp32");
+  delete response.files.spiffs;
+  assert.throws(() => h.context.validateRelease(response, "esp32"), /spiffs is missing/);
+});
 
 test("browser refuses wrong-family and old-backend releases for N16R8", () => {
   const h = browserHarness();

@@ -172,23 +172,33 @@ Keep these private files in `gs://dmi-hs.firebasestorage.app`:
 bootloader.bin                # Classic ESP32 only
 partitions.bin
 firmware.bin
+spiffs.bin                    # Classic ESP32 only: blank image, `pio run -e HS -t buildfs`
 release.json
 n16r8/
   bootloader.bin              # ESP32-S3 N16R8 only
   partitions.bin
   firmware.bin
+  spiffs.bin                  # blank image, `pio run -e n16r8 -t buildfs`
   release.json
 ```
 
-| Selection | PlatformIO environment | Chip family | Bootloader | Partitions | App |
-| --- | --- | --- | --- | --- | --- |
-| Classic ESP32 (WROOM) / 4 MB, LAN only | `HS` | `ESP32` | `0x1000` | `0x8000` | `0x20000` |
-| ESP32-S3 N16R8 / 16 MB + 8 MB PSRAM | `n16r8` | `ESP32-S3` | `0x0000` | `0x8000` | `0x20000` |
+| Selection | PlatformIO environment | Chip family | Bootloader | Partitions | App | SPIFFS |
+| --- | --- | --- | --- | --- | --- | --- |
+| Classic ESP32 (WROOM) / 4 MB, LAN only | `HS` | `ESP32` | `0x1000` | `0x8000` | `0x20000` | `0x35D000` |
+| ESP32-S3 N16R8 / 16 MB + 8 MB PSRAM | `n16r8` | `ESP32-S3` | `0x0000` | `0x8000` | `0x10000` | `0x861000` |
 
-For **each target**, use all three `.bin` files from the same standard DMI-HS
+Both targets flash a blank `spiffs.bin` (built from the empty `data/` folder; the
+firmware keeps its web pages in the app image). Upload it with the other three files:
+the backend refuses to prepare a release while any listed file is missing.
+N16R8 uses the release project's `S3-OTA.csv` (since 2026-11-14): app `0x10000`,
+SPIFFS `0x861000`. The published 2026-10-20 N16R8 files use the older `0x20000`
+layout, so replace all four N16R8 files from one current `n16r8` build before
+deploying this catalog.
+
+For **each target**, use all listed `.bin` files from the same standard DMI-HS
 build: `.pio/build/HS` for classic and `.pio/build/n16r8` for N16R8.
 Do not mix binaries across targets, use `.elf` files, or publish signed/encrypted
-images. N16R8 uses `N16R8.csv` with a factory app at `0x20000` and no OTA slots.
+images. N16R8 uses `S3-OTA.csv` (two OTA app slots, app0 at `0x10000`); a full install leaves otadata blank, so it boots app0.
 This updater performs USB full installation, not an OTA layout migration.
 
 ESP Web Tools writes binary images as supplied; unlike a normal esptool upload,

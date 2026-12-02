@@ -263,11 +263,10 @@ function validateRelease(value, requestedTargetId) {
     expiresAt,
     grantId,
     remaining: value.remaining || {},
-    files: {
-      bootloader: requireSignedStorageUrl(value.files.bootloader, "bootloader"),
-      partitions: requireSignedStorageUrl(value.files.partitions, "partitions"),
-      firmware: requireSignedStorageUrl(value.files.firmware, "firmware")
-    }
+    // Every part the selected target flashes must come back signed (classic ESP32 adds spiffs).
+    files: Object.fromEntries(Object.keys(target.files).map(
+      (name) => [name, requireSignedStorageUrl(value.files[name], name)]
+    ))
   };
 }
 

@@ -1,5 +1,5 @@
 {
   "target": "esp32",
-  "version": "1.0.1",
-  "published": "2026-10-20"
+  "version": "1.0.1xx-p20261201.7-stream-account",
+  "published": "2026-12-02"
 }

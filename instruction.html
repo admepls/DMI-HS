@@ -501,11 +501,11 @@
               <h3><span class="step-no">4.2</span>Wired Ethernet (W5500)</h3>
               <ol>
                 <li>Set <strong>Connection type</strong> to Ethernet (W5500).</li>
-                <li>Set <strong>SCK, MISO, MOSI, CS</strong> and <strong>INT</strong> to the pins the module is wired to (step 1.2).</li>
+                <li>Set <strong>SCK, MISO, MOSI, CS</strong> and <strong>INT</strong> to the pins the module is wired to (see pic for wroom and step 1.2 for esp32 S3).</li>
                 <li>Turn on <strong>VLAN tagging</strong> only for a tagged router port, and enter the same VLAN ID as the router.</li>
                 <li>Keep <strong>Automatic address (DHCP)</strong> on. <strong class="no-restart">Don't restart yet</strong>: that's step 4.6.</li>
               </ol>
-              <p class="note">Test your setup/recovery button before switching, so you can get back into setup if the cable settings are wrong.</p>
+              <p class="note">If you input wrong pins during setup and got stuck, Enter recovery mode by connecting PIN 27(wroom) to ground</p>
             </div>
             <div class="shots phone">
               <figure>
