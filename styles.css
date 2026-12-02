@@ -1076,7 +1076,7 @@ h3 {
 
 .resource-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
 }
 
@@ -1132,6 +1132,14 @@ h3 {
 
 .drive-blue {
   fill: #3b82f6;
+}
+
+.guide-icon svg {
+  fill: none;
+  stroke: var(--cyan-bright);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
 }
 
 .app-icon img {
