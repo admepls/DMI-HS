@@ -9,6 +9,11 @@ export const DMI_HS_UPDATER_CONFIG = Object.freeze({
   }),
   functionsRegion: "asia-southeast1",
 
+  // Google Group used as the Play closed-testing list, e.g.
+  // "https://groups.google.com/g/dmi-hs-testers". Empty hides the "Join" step
+  // (use this when testers are added from the CSV export instead).
+  testerGroupUrl: "https://groups.google.com/g/dmi-tester",
+
   // Leave empty until a reCAPTCHA Enterprise site key is registered for
   // admepls.github.io in Firebase App Check.
   appCheckSiteKey: ""

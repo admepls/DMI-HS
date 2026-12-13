@@ -14,7 +14,7 @@ import {
   ReCaptchaEnterpriseProvider,
   initializeAppCheck
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app-check.js";
-import { DMI_HS_UPDATER_CONFIG as config } from "./config.js?v=6";
+import { DMI_HS_UPDATER_CONFIG as config } from "./config.js?v=7";
 import { getFirmwareTarget } from "./functions/firmware-targets.mjs?v=1";
 
 const browserNotice = document.getElementById("browser-notice");
@@ -46,6 +46,10 @@ const connectStepState = document.getElementById("step-connect-state");
 const flashStepState = document.getElementById("step-flash-state");
 const flashProtocol = document.getElementById("flash-protocol");
 const flashProtocolStatus = document.getElementById("flash-protocol-status");
+const testerButton = document.getElementById("tester-request-button");
+const testerStatus = document.getElementById("tester-status");
+const testerGroupStep = document.getElementById("tester-group-step");
+const testerGroupLink = document.getElementById("tester-group-link");
 
 let currentUser = null;
 let releaseIsReady = false;
@@ -70,6 +74,9 @@ const getProtectedRelease = httpsCallable(functions, "getFirmwareRelease", {
   timeout: 30000
 });
 const reportSuccessfulInstall = httpsCallable(functions, "recordFirmwareInstall", {
+  timeout: 30000
+});
+const registerTester = httpsCallable(functions, "requestTesterAccess", {
   timeout: 30000
 });
 
@@ -680,6 +687,55 @@ async function prepareInstaller() {
   }
 }
 
+function setTesterStatus(message, kind = "neutral") {
+  if (!testerStatus) return;
+  testerStatus.textContent = message;
+  testerStatus.dataset.kind = kind;
+}
+
+function describeTesterError(error) {
+  const code = typeof error?.code === "string" ? error.code : "";
+  if (code === "functions/unauthenticated") return "Your sign-in expired. Sign in again.";
+  if (code === "functions/resource-exhausted") {
+    return "Too many requests from this network. Try again later.";
+  }
+  if (code === "functions/failed-precondition" && typeof error.message === "string") {
+    return error.message;
+  }
+  return "Tester registration is unavailable. Try again later.";
+}
+
+async function requestTesterAccess() {
+  if (authBusy || !testerButton) return;
+  if (!auth.currentUser) await signIn();
+  const user = auth.currentUser;
+  if (!user) {
+    setTesterStatus("Sign in with Google to register.", "error");
+    return;
+  }
+  testerButton.disabled = true;
+  setTesterStatus("Saving your request...");
+  try {
+    const response = await registerTester();
+    setTesterStatus(
+      (response.data?.alreadyRequested ? "Already registered: " : "Registered: ") +
+        user.email + ". You will be added to the tester list.",
+      "ready"
+    );
+  } catch (error) {
+    setTesterStatus(describeTesterError(error), "error");
+  } finally {
+    testerButton.disabled = false;
+  }
+}
+
+function showTesterGroup() {
+  const url = typeof config.testerGroupUrl === "string" ? config.testerGroupUrl.trim() : "";
+  if (!testerGroupStep || !testerGroupLink || !url.startsWith("https://groups.google.com/")) return;
+  testerGroupLink.href = url;
+  testerGroupStep.hidden = false;
+}
+
 onAuthStateChanged(auth, (user) => {
   currentUser = user;
   preparedReleaseContext = null;
@@ -710,6 +766,10 @@ onAuthStateChanged(auth, (user) => {
     }
     setAccessStatus("Authentication is required before flashing.");
   }
+  if (testerButton) testerButton.textContent = user ? "Register as a tester" : "Register with Google";
+  setTesterStatus(user
+    ? `Saves ${user.email || "your Google email"} for the tester list.`
+    : "Signs you in, then saves your Google email for the tester list.");
   setAuthBusy(false);
   refreshAccessClock();
   syncWorkflowState();
@@ -720,9 +780,11 @@ signOutButton?.addEventListener("click", signOutCurrentUser);
 prepareButton?.addEventListener("click", prepareInstaller);
 hardwareSelect?.addEventListener("change", changeHardware);
 fullAction?.addEventListener("click", () => armInstallAttempt("full-install"));
+testerButton?.addEventListener("click", requestTesterAccess);
 window.addEventListener("beforeunload", clearInstallerManifests);
 
 showBrowserWarning();
+showTesterGroup();
 changeHardware();
 syncFlashActions();
 syncWorkflowState();

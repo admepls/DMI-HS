@@ -10,12 +10,12 @@
     >
     <title>DMI-HS ESP32 Installer</title>
     <link rel="icon" href="assets/favicon.png">
-    <link rel="stylesheet" href="styles.css?v=8">
+    <link rel="stylesheet" href="styles.css?v=9">
     <script
       type="module"
       src="https://unpkg.com/esp-web-tools@10.1.0/dist/web/install-button.js?module"
     ></script>
-    <script type="module" src="app.js?v=9"></script>
+    <script type="module" src="app.js?v=10"></script>
   </head>
   <body>
     <div class="ambient ambient-one" aria-hidden="true"></div>
@@ -318,6 +318,46 @@
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7m-8 0h8v8" /></svg>
             </a>
             <small class="tester-note">Availability may be limited during closed testing.</small>
+          </article>
+
+          <article class="resource-card resource-card-tester" aria-labelledby="tester-title">
+            <div class="resource-icon guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M9 3h6m-5 0v6L5 18a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3" />
+                <path d="M7.5 14h9" />
+              </svg>
+            </div>
+            <div class="resource-copy">
+              <p class="resource-label">Closed testing</p>
+              <h3 id="tester-title">Become an app tester</h3>
+              <p>Try new DMI-HS app versions before everyone else. Use the same Google account on your phone's Play Store.</p>
+            </div>
+            <ol class="tester-steps">
+              <li>
+                <button class="auth-button auth-button-secondary" id="tester-request-button" type="button">
+                  Register with Google
+                </button>
+                <p class="access-status" id="tester-status" aria-live="polite">Signs you in, then saves your Google email for the tester list.</p>
+              </li>
+              <li id="tester-group-step" hidden>
+                <a class="resource-action" id="tester-group-link" href="#" target="_blank" rel="noopener noreferrer">
+                  Join the testers group
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7m-8 0h8v8" /></svg>
+                </a>
+              </li>
+              <li>
+                <a
+                  class="resource-action"
+                  href="https://play.google.com/apps/testing/com.hotspot.dmi"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Accept the invitation on Google Play
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7m-8 0h8v8" /></svg>
+                </a>
+                <small class="tester-note">Shows "not available" until your email is on the tester list. Then install the app from the Play Store.</small>
+              </li>
+            </ol>
           </article>
         </div>
       </section>

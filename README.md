@@ -373,6 +373,35 @@ deployment finishes:
 6. Test full installation on a spare ESP32.
 7. Confirm the installer reports completion and the ESP32 restarts normally.
 
+## App tester registration
+
+The **Become an app tester** card lets any signed-in Google account (no
+installer approval needed) register for the Android app's Play closed test.
+`requestTesterAccess` stores only the caller's Google-verified email under
+`appTesterRequests/<hashed uid>` in the Realtime Database. It sits behind the
+same per-IP request limits as the firmware endpoints, and repeating a request
+keeps the first one. Play has no API for closed-testing email lists, so testers
+get onto the list one of two ways:
+
+- **Google Group (no manual step):** create a group, set Play Console → Testing →
+  Closed testing → Testers to that group, and put its URL in
+  `testerGroupUrl` in [config.js](config.js). The card then shows a
+  "Join the testers group" step. Set the group to "Anyone can join", or to
+  "Ask to join" if you want to approve each tester.
+- **Email list (you approve):** leave `testerGroupUrl` empty. Export the
+  database from Firebase console → Realtime Database → ⋮ → Export JSON, then:
+
+  ```powershell
+  node functions/tester-csv.mjs export.json > testers.csv
+  ```
+
+  and upload `testers.csv` to the closed-testing email list in Play Console.
+  The file lists each registered email once, oldest first.
+
+Either way, testers then accept at
+`https://play.google.com/apps/testing/com.hotspot.dmi` and install from Play.
+Deploy the function with the step 4 command.
+
 ## Usage safeguards and limitations
 
 - Set a Cloud Billing budget and low threshold alerts. Budget alerts are not a

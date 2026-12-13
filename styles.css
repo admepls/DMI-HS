@@ -1191,6 +1191,31 @@ h3 {
   font-size: 0.65rem;
 }
 
+.resource-card-tester {
+  grid-column: 1 / -1;
+}
+
+.tester-steps {
+  z-index: 1;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tester-steps li {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.tester-steps .tester-note {
+  margin-top: 0;
+}
+
 .site-footer {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

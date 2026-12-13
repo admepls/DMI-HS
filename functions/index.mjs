@@ -16,6 +16,11 @@ import {
 import { createIpRequestGuard, withIpRequestLimit } from "./ip-rate-limit.mjs";
 import { installerAccessAllowed } from "./installer-access.mjs";
 import {
+  TESTER_REQUESTS_PATH,
+  applyTesterRequest,
+  testerRequestEmail
+} from "./tester-requests.mjs";
+import {
   requireFirmwareTarget,
   readTargetRelease,
   createSignedFiles
@@ -397,5 +402,51 @@ export const recordFirmwareInstall = onCall(
       duplicate: Boolean(decision.duplicate),
       counts: decision.counts
     };
+  })
+);
+
+// Any signed-in Google account may ask to test the Android app; no installer approval.
+export const requestTesterAccess = onCall(
+  {
+    region: REGION,
+    cors: ["https://admepls.github.io", /^http:\/\/localhost(?::\d+)?$/],
+    memory: "256MiB",
+    timeoutSeconds: 30,
+    minInstances: 0,
+    maxInstances: 2,
+    concurrency: 10,
+    invoker: "public",
+    enforceAppCheck: false
+  },
+  withIpRequestLimit(enforceIpRequests, async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in with Google to request tester access.");
+    }
+    if (booleanSetting("ENFORCE_APP_CHECK") && !request.app) {
+      throw new HttpsError(
+        "failed-precondition",
+        "App verification is required. Reload the official installer page."
+      );
+    }
+    const email = testerRequestEmail(request.auth.token);
+    if (!email) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Use a Google account with a verified email address."
+      );
+    }
+    const result = await getDatabase()
+      .ref(`${TESTER_REQUESTS_PATH}/${installerUidKey(request.auth.uid)}`)
+      .transaction((current) => applyTesterRequest(current, email, Date.now()), undefined, false);
+    const alreadyRequested = !result.committed && result.snapshot.val()?.email === email;
+    if (!result.committed && !alreadyRequested) {
+      throw new HttpsError("aborted", "Your request could not be saved. Try again.");
+    }
+    logger.info("App tester access requested", {
+      uid: request.auth.uid,
+      email,
+      duplicate: alreadyRequested
+    });
+    return { status: true, alreadyRequested };
   })
 );
